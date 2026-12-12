@@ -2,6 +2,10 @@
 
 Sinh viên học robot tự hành có thể đặt vật cản trên sân ảo và xem xe hai bánh tìm đường vòng tới đích bằng A*.
 
+[![Xe hai bánh đi qua các khối trên sân thi đấu](media/run.webp)](media/run.mp4)
+
+[**Xem toàn bộ lượt chạy trên sân**](media/run.mp4) · MP4 · 19 giây · 720p · Không âm thanh
+
 ## Thử chặn đường xe mà không cần phần cứng
 
 Trên Windows, mở PowerShell tại thư mục gốc và chạy một lệnh.
