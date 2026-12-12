@@ -1,10 +1,10 @@
-# Micromouse · Team 15
+# Micromouse
 
 Xe hai bánh của nhóm mình dùng A* để tìm đường vòng khi gặp vật cản trên đường về đích.
 
 [![Xe hai bánh đi qua các khối trên sân thi đấu](media/run.webp)](media/run.mp4)
 
-[Xem trọn lượt chạy trên sân](media/run.mp4) (MP4, 19 giây, 720p, không có âm thanh)
+[Xem trọn lượt chạy trên sân](media/run.mp4) 
 
 ## Thử trên máy tính
 
