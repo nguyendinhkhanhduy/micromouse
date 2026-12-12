@@ -56,6 +56,12 @@
 #define PATH_BRAKE_MM_S2 600.0f
 #define PATH_PROFILE_RESPONSE_S .25f /* braking-envelope allowance of the speed profile; was PATH_BRAKE_RESPONSE_S */
 #define PATH_BRAKE_RESPONSE_S .6f
+/* Jerk-limited longitudinal reference (FW105). Lower caps stay immediate. */
+#define PATH_JERK_MM_S3 6000.0f /* slew limit of the planned acceleration */
+#define PATH_JERK_DOWN_MM_S3 8000.0f /* slew limit while the planned acceleration falls */
+#define PATH_JERK_LOOK_S .015f /* braking envelope previewed this far ahead */
+#define PATH_JERK_REACH 1.0f /* share of the jerk budget used to close a speed gap */
+#define PATH_JERK_T .10f /* near the target, gap/T bounds the goal acceleration */
 #define PATH_SETTLE_RAD .015f /* full ramp below, gentle above twice this */
 #define PATH_SETTLE_MM 1.0f
 enum {PATH_LIMIT_CURVE=1,PATH_LIMIT_BRAKE=2,PATH_LIMIT_TRACKING=4,
@@ -72,6 +78,8 @@ typedef struct {
  float tracking_error_mm,heading_error_rad,speed_scale;
  float wheel_speed_scale;
  float lag_scale; /* slewed wheel_speed_scale */
+ float accel_state; /* acceleration of speed_mm_s this tick (wheel feed-forward), mm/s2 */
+ float accel_plan; /* jerk-limited planner state, mm/s2 */
  float measured_speed_mm_s,measured_yaw_rate_rad_s;
  float yaw_compensation_rad_s;
  float curvature;

@@ -3,7 +3,7 @@
 #include <stdint.h>
 #include <stddef.h>
 /* Firmware revision reported to the dashboard in every frame. */
-#define MOTION_REV 173
+#define MOTION_REV 174
 /* Row flags: bits 0-7 limits, 8-9 cumulative IMU retries, 15 clipped. */
 #define NAV_TRACE_RETRY_SHIFT 8U
 #define NAV_TRACE_CAPACITY 275U

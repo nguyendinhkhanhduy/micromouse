@@ -189,6 +189,13 @@ static void SpeedProfile(void){
   speed[i-1]=(uint16_t)NavMinF(speed[i-1],floorf(limit*10));
  }
 }
+/* Envelope at arc length s (mm) along the curve, same units as the step.
+   The search starts at sample i, which must lie at or before s. */
+static float PreviewEnvelope(const uint16_t *speed,const uint16_t *arc,unsigned i,float s){
+ while(i+2<curve_count&&arc[i+1]*.1f<=s)++i;
+ float span=(arc[i+1]-arc[i])*.1f,t=span>1e-3f?Clamp((s-arc[i]*.1f)/span,0,1):0;
+ return (speed[i]+t*(speed[i+1]-speed[i]))/10;
+}
 /* Use the widest tested fillet that clears the map. */
 static float CornerTrim(NavXY a,NavXY c,NavXY b,uint8_t detour){
  float in=Distance(a,c),out=Distance(c,b),trim=NavMinF(detour?120:90,(detour ? .49f : .45f)*NavMinF(in,out));
@@ -733,7 +740,7 @@ static float PreviewCurvature(const NavCurvePoint *q,const uint16_t *arc,float p
 }
 void PathFollow_StepTimed(PathFollower *f,const NavCell *path,unsigned count,FollowPose p,float cruise,float dt){
  if(!f)return;
- f->left_mm_s=f->right_mm_s=0;
+ f->left_mm_s=f->right_mm_s=f->accel_state=0;
  f->yaw_compensation_rad_s=0;
  f->limit_flags=0;f->warning=0;
  if(f->fault||f->done)return;
@@ -788,6 +795,7 @@ void PathFollow_StepTimed(PathFollower *f,const NavCell *path,unsigned count,Fol
   else{
    float desired=copysignf(fmaxf(PATH_ALIGN_MIN_RAD_S,fminf(PATH_ALIGN_MAX_RAD_S,PATH_ALIGN_GAIN*fabsf(error))),error);
    f->omega=Clamp(desired,f->omega-PATH_ALIGN_SLEW_RAD_S2*dt,f->omega+PATH_ALIGN_SLEW_RAD_S2*dt);
+   f->accel_plan=0; /* a pivot carries no forward acceleration */
    f->left_mm_s=-f->omega*ROBOT_TRACK_WIDTH_MM*.5f;f->right_mm_s=-f->left_mm_s;return;
   }
  }
@@ -844,9 +852,51 @@ void PathFollow_StepTimed(PathFollower *f,const NavCell *path,unsigned count,Fol
  if(!CruiseCorners()&&fabsf(k)>PATH_GENTLE_CURVATURE)
   acceleration=FullSpeed()?fmaxf(PATH_CURVE_ACCEL_MM_S2,.5f*cruise_accel):PATH_CURVE_ACCEL_MM_S2;
  if(desired>f->speed_mm_s+acceleration*dt+.01f)f->limit_flags|=PATH_LIMIT_ACCEL;
- f->speed_mm_s=fminf(desired,f->speed_mm_s+acceleration*dt);
+ float before_speed=f->speed_mm_s;
+ {
+  /* FW104 command: the jerk-limited one never exceeds it, so every lower
+     cap folded into desired (stop, envelope, overspeed, scale) stays immediate. */
+  float old_speed=fminf(desired,before_speed+acceleration*dt);
+  float v=before_speed,a0=f->accel_plan;
+  float s=progress+v*PATH_JERK_LOOK_S;
+  float look=PreviewEnvelope(speed,arc,chosen,s)*f->speed_scale;
+  /* Envelope trend at the preview point, so the reference merges onto a
+     falling envelope instead of overshooting it; rises are left to the ramp. */
+  float trend=Clamp(v*(PreviewEnvelope(speed,arc,chosen,s+4)*f->speed_scale-look)/4,-brake_rate,0);
+  float floor_speed=goal>2.5f&&remaining<60?PATH_FINAL_MIN_MM_S:3; /* same crawl floor as desired */
+  float target=fminf(desired,fmaxf(floor_speed,look));
+  if(target!=look)trend=0; /* cruise, floor or an immediate cap sets the target: it is not moving */
+  /* Closing a gap from below ends with the acceleration falling, from above rising. */
+  float gap=target-v,reach=sqrtf(2*PATH_JERK_REACH*(gap>=0?PATH_JERK_DOWN_MM_S3:PATH_JERK_MM_S3)*fabsf(gap));
+  /* gap/T never asks to cross the target within one (long) tick. */
+  float goal_accel=Clamp(trend+fminf(reach,fabsf(gap)/fmaxf(PATH_JERK_T,dt))*(gap>=0?1:-1),-brake_rate,acceleration);
+  float a=Clamp(goal_accel,a0-PATH_JERK_DOWN_MM_S3*dt,a0+PATH_JERK_MM_S3*dt);
+  float next=v+a*dt;
+  if(next<=0){next=0;a=fmaxf(a,0);}
+  /* Never undershoot the crawl floor FW104 would hold (a loaded wheel can
+     stall below it short of the goal); still at most the old command. */
+  float low=fminf(old_speed,floor_speed);
+  if(next<low){next=low;a=(low-v)/dt;}
+  if(next>old_speed){
+   /* A cap cut the reference: restart the plan from no more than the
+      envelope trend, never from the one-tick cut rate. */
+   next=old_speed;a=fminf(a,fmaxf(trend,(old_speed-v)/dt));
+  }
+  f->accel_plan=a;f->speed_mm_s=next;
+ }
  /* Do not race the reference hundreds of mm/s ahead of a loaded wheel. */
- if(f->wheel_feedback_valid){if(f->speed_mm_s>f->measured_speed_mm_s+PATH_SPEED_LEAD_MM_S+.01f)f->limit_flags|=PATH_LIMIT_SPEED_LEAD;f->speed_mm_s=fminf(f->speed_mm_s,f->measured_speed_mm_s+PATH_SPEED_LEAD_MM_S);}
+ if(f->wheel_feedback_valid){
+  float lead_cap=f->measured_speed_mm_s+PATH_SPEED_LEAD_MM_S;
+  if(f->speed_mm_s>lead_cap+.01f)f->limit_flags|=PATH_LIMIT_SPEED_LEAD;
+  if(f->speed_mm_s>lead_cap){
+   /* The cut stays immediate; the plan stops pushing (no negative carry). */
+   f->accel_plan=fminf(f->accel_plan,fmaxf(0,(lead_cap-before_speed)/dt));
+   f->speed_mm_s=lead_cap;
+  }
+ }
+ /* Feed-forward gets the acceleration the reference really had this tick:
+    equal to the plan unless a cap cut it, then the cut (as FW104). */
+ f->accel_state=(f->speed_mm_s-before_speed)/dt;
  float limit=f->speed_mm_s/(ROBOT_TRACK_WIDTH_MM*.5f+5);
  if(!CruiseCorners())limit=fminf(limit,PATH_YAW_MAX_RAD_S*YawScale());
  float preview=PreviewCurvature(q,arc,progress,f->speed_mm_s);

@@ -14,7 +14,7 @@ Giữ cửa sổ máy chủ mở và vào [sân mô phỏng A*](http://localhost
 
 ## Xe có tìm được đường qua hai vật cản?
 
-| Bài thử trên máy tính · FW173 | Kết quả |
+| Bài thử trên máy tính · FW174 | Kết quả |
 | --- | ---: |
 | Lượt về đích | **16/16** |
 | Lượt có va chạm theo mô hình | **0** |
@@ -29,7 +29,9 @@ Giữ cửa sổ máy chủ mở và vào [sân mô phỏng A*](http://localhost
 - **Xem giao diện điều khiển** bằng nút **Xem mô phỏng** trên [dashboard](http://localhost:8787/).
 - **Đọc mã tìm đường** từ [bản đồ sân](App/Algorithms/grid_map.c) qua [A*](App/Algorithms/grid_nav.c) tới [bo cua và bám tuyến](App/Algorithms/path_follow.c).
 
-Bản xem trước chứa mã nguồn FW173, dashboard và [bộ kiểm thử](Docs_Test). Mô phỏng trên trình duyệt minh họa cách chọn tuyến, không tái hiện đầy đủ chuyển động của xe thật.
+FW174 giới hạn độ giật khi thay đổi tốc độ và dùng gia tốc của tuyến để điều khiển hai bánh. Cả 12 trường hợp trong [bài thử độ giật](Docs_Test/Firmware/jerk_metrics_test.c) đều đạt tiêu chí trên máy tính.
+
+Bản xem trước chứa mã nguồn FW174, dashboard và [bộ kiểm thử](Docs_Test). Mô phỏng trên trình duyệt minh họa cách chọn tuyến, không tái hiện đầy đủ chuyển động của xe thật.
 
 ## Kết nối xe thật
 

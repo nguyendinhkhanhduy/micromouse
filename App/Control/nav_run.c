@@ -252,7 +252,7 @@ static uint8_t ReadImu(void){
 }
 /* These functions run only with motor power disabled. */
 static void ResumeAfterScan(void){
- follower.speed_mm_s=follower.omega=follower.left_mm_s=follower.right_mm_s=0;
+ follower.speed_mm_s=follower.omega=follower.left_mm_s=follower.right_mm_s=follower.accel_state=follower.accel_plan=0;
  follower.measured_speed_mm_s=0;follower.wheel_feedback_valid=0;
  ResetControllers();active_shot=-1;
  progress_tick=HAL_GetTick();nav_run.phase=NAV_RUN_TRACKING;
@@ -1259,7 +1259,7 @@ void NavRun_Task(void){
  }
  /* Wheel PID regulates a powered turn continuously. */
  /* One shared forward acceleration. */
- float ref_accel=WheelPID_Clamp((follower.speed_mm_s-previous_speed)/dt,-1500,1500);previous_speed=follower.speed_mm_s;
+ float ref_accel=WheelPID_Clamp(follower.accel_state,-1500,1500);previous_speed=follower.speed_mm_s;
  float l=WheelStep(0,follower.left_mm_s,filtered_l,dt,ref_accel);
  float r=WheelStep(1,follower.right_mm_s,filtered_r,dt,ref_accel);
  ApplyWheels(l,r);
