@@ -1,0 +1,41 @@
+{
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "label": "STM32: Build",
+            "type": "process",
+            "command": "powershell.exe",
+            "args": ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "${workspaceFolder}/.vscode/stm32.ps1", "-Mode", "Build"],
+            "options": {"cwd": "${workspaceFolder}"},
+            "group": {"kind": "build", "isDefault": true},
+            "problemMatcher": "$gcc",
+            "presentation": {"reveal": "always", "panel": "shared", "clear": true}
+        },
+        {
+            "label": "STM32: Build + Flash",
+            "type": "process",
+            "command": "powershell.exe",
+            "args": ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "${workspaceFolder}/.vscode/stm32.ps1", "-Mode", "Flash"],
+            "options": {"cwd": "${workspaceFolder}"},
+            "problemMatcher": "$gcc",
+            "presentation": {"reveal": "always", "panel": "shared", "clear": true}
+        },
+        {
+            "label": "ToF: Xem J4-J7 tren terminal",
+            "type": "process",
+            "command": "powershell.exe",
+            "args": ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "${workspaceFolder}/Docs_Test/Tools/tof-terminal.ps1"],
+            "options": {"cwd": "${workspaceFolder}"},
+            "problemMatcher": [],
+            "presentation": {"reveal": "always", "panel": "dedicated", "focus": true, "clear": true}
+        },
+        {
+            "label": "STM32: Check ST-LINK",
+            "type": "process",
+            "command": "powershell.exe",
+            "args": ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "${workspaceFolder}/.vscode/stm32.ps1", "-Mode", "Probe"],
+            "options": {"cwd": "${workspaceFolder}"},
+            "problemMatcher": []
+        }
+    ]
+}

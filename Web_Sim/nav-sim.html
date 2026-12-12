@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="vi">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Team 15 · Thử đường A*</title><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="nav-sim.css"></head>
+<body class="nav-simulation"><main>
+<header><a href="index.html">← Dashboard</a><span class="pill">MÔ PHỎNG · MOTOR TẮT</span></header>
+<section class="heading"><div><div class="eyebrow">TEAM 15 / A*</div><h1>Bo cua.<br><span>Vừa chạy vừa quay.</span></h1><p>Từ tuyến A*, nối các đoạn đủ khoảng hở rồi bo đường cong. Mô phỏng di chuyển theo đường bo trên sân 180 × 120 cm, không cần kết nối xe.</p></div></section>
+<section class="panel route-panel">
+<div class="route-controls"><label>Chạm bản đồ để <select id="map-tool"><option value="add">thêm vật cản</option><option value="erase">xóa vật cản mới</option><option value="start">đặt vị trí xe</option><option value="goal">đặt đích đến</option></select></label><button class="button dark" id="route-run">Chạy mô phỏng</button><button class="button outline" id="route-step">Đi một bước</button></div>
+<div class="route-controls"><button class="button outline" id="route-obstacle">Chặn một điểm trên tuyến</button><button class="button outline" id="route-wall">Thử chắn ngang sân</button><button class="text-button" id="route-clear">Xóa vật cản mới</button><button class="text-button" id="route-reset">Về ban đầu</button><button class="text-button" id="route-export">Xuất tuyến JSON</button></div>
+<p>Tâm hai bánh xuất phát tại (18; -6) cm. Tâm xe kết thúc tại (131,25; -20) cm.</p>
+<p id="route-status" role="status" aria-live="polite"></p>
+<button class="button outline" id="route-model">Thử vật ở góc vùng cấm · bán kính 5 cm</button>
+<button class="button outline" id="route-boxes">Xem đường qua hai hộp được khoanh</button>
+<div class="map-scroll"><canvas id="route-map" width="1080" height="760" aria-label="Bản đồ tương tác: chọn công cụ phía trên rồi chạm vào ô sân"></canvas></div>
+<div class="route-legend"><span><i style="background:#273d36"></i>Vật cản cố định</span><span><i style="background:#c96b45"></i>Vật cản mới</span><span><i style="background:#e2e8da"></i>Vùng tâm xe không đi được</span><span><i style="background:#348165"></i>Đường bo tham chiếu</span><span><i style="background:#c07921"></i>Tuyến A* mới chưa bo được</span><span>● Xe &nbsp; ◎ Đích</span></div>
+<p id="route-position"></p><p id="route-event" role="status"></p>
+</section>
+<p class="route-note">Mỗi ô 2,5 cm. Vùng cấm X=60–120 cm, Y=0–60 cm. Tâm xe giữ khoảng hở 7,8 cm quanh vật cản theo mô hình firmware. Vật cản cố định lấy từ bản đồ hiện có, cần đối chiếu sân thực tế. Đường bo dùng cùng hình học FW45, với tâm xuất phát và tâm đích tại Y=-6 cm. Chưa nhận vật cản từ VL hoặc gửi tuyến xuống STM32.</p>
+</main><script type="module" src="nav-sim.js"></script></body></html>

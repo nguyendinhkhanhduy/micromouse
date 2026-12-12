@@ -1,0 +1,14 @@
+﻿# Build outputs (CubeIDE and VS Code)
+/Debug/
+/Release/
+/build/*
+*.o
+*.d
+*.su
+*.cyclo
+*.elf
+*.map
+*.list
+
+# Logs and local tool output
+*.log

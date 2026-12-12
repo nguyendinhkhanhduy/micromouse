@@ -1,0 +1,31 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {GridPlanner,buildOuterFinish,planRejoin} from '../../Web_Sim/nav-planner.js';
+const planner=new GridPlanner(),start={x:970,y:820},hit={x:1200,y:670,radiusMm:50};
+const route=buildOuterFinish(planner,start,[hit]);
+assert.equal(route.status,'OK');
+assert.equal(route.rejoin.x,1585);assert.equal(route.rejoin.y,-200);
+const points=route.smooth.points;
+const crest=points.reduce((best,p,i)=>p.y>points[best].y?i:best,0);
+assert(points[crest].y>1000);
+assert(points.slice(crest+1).filter(p=>p.y<=900).every(p=>p.x>=1540));
+const reference=JSON.parse(await fs.readFile(join(tmpdir(),'robot_outer_reference.json'),'utf8'));
+assert.equal(points.length,reference.points.length);
+for(let i=0;i<points.length;i++){
+ const p=points[i],q=reference.points[i];
+ assert(Math.hypot(p.x-q[0],p.y-q[1])<.003);
+ assert(Math.abs(p.heading-q[2])<.0001&&Math.abs(p.curvature-q[3])<.00001);
+ if(i)assert(planner.canSegmentFixed(points[i-1],p));
+}
+assert.equal(buildOuterFinish(planner,start,[{x:1210,y:580,radiusMm:50}]),null);
+const blocked=[hit,{x:1400,y:1000,radiusMm:80}];
+assert.equal(buildOuterFinish(planner,start,blocked).status,'CURVE_UNSAFE');
+planner.modelCircles=[hit];
+assert.equal(planRejoin(planner,start,null).rejoin.x,1585);
+planner.modelCircles=blocked;
+const rejected=planRejoin(planner,start,null);
+assert.equal(rejected.status,'CURVE_UNSAFE');assert.equal(rejected.stage,8);
+assert.equal(rejected.rejoin,null);
+console.log('PASS: C/JS outer route, full clearance, outer finish preference and blocked-policy rejection.');

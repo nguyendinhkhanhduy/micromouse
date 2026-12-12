@@ -1,0 +1,51 @@
+import assert from 'node:assert/strict';
+import {NavLimitsPanel,limitsPacket} from '../../Web_Sim/nav-limits.js';
+assert.equal(limitsPacket(7,150,600),'^7,150,600;');
+assert.equal(limitsPacket(7,0,600),'^7,0,600;');
+for(const [c,a] of [[1,600],[29,400],[65536,400],[120,49],[120,1501],[120.5,400],[NaN,400],[-1,400],[0,49]])assert.throws(()=>limitsPacket(1,c,a));
+assert.equal(limitsPacket(7,1000,1500),'^7,1000,1500;');
+const nodes=new Map(),node=k=>{if(!nodes.has(k))nodes.set(k,{value:'',textContent:''});return nodes.get(k);};
+globalThis.document={createElement:()=>({querySelector:node})};globalThis.setInterval=()=>1;
+node('#lim-straight').value='900';node('#lim-curve').value='150';node('#lim-accel').value='600';
+let connected=true,straight=null;const sent=[];
+const p=new NavLimitsPanel({after:{after(){}},connected:()=>connected,send:x=>sent.push(x),setStraight:v=>straight=v});
+p.apply();assert.equal(sent.length,0);assert.match(node('#lim-status').textContent,/FW47/);
+p.accept({motion_rev:47,ctrl_mode:2});p.apply();assert.equal(sent.length,0);
+p.accept({motion_rev:47,ctrl_mode:0,nav_limits:[0,120,400]});p.apply();assert.equal(sent.length,1);
+p.accept({nav_limits:[0,120,400]});assert(p.request);p.retry();assert.equal(sent.length,2);
+p.accept({nav_limits:[p.id,150,600]});assert.equal(p.request,null);assert.equal(straight,900);assert.match(node('#lim-status').textContent,/150/);
+// automatic curve speed is opt-in and gated by firmware.
+node('#lim-curve').value='0';p.apply();assert.equal(sent.length,2);assert.match(node('#lim-status').textContent,/FW105/);
+p.accept({motion_rev:105,ctrl_mode:0});node('#lim-auto').onclick();
+assert.equal(sent.at(-1),`^${p.id},0,600;`);
+p.accept({nav_limits:[p.id,0,600]});assert.match(node('#lim-status').textContent,/tự động theo độ cong/);
+node('#lim-default').onclick();assert.equal(sent.at(-1),`^${p.id},150,600;`); // the default is still the fixed 150
+node('#lim-fast').onclick();for(let i=0;i<10;i++)p.retry();assert.equal(p.request,null);assert.match(node('#lim-status').textContent,/chưa xác nhận/);
+p.accept({motion_rev:109,ctrl_mode:0});
+node('#lim-burst').onclick();
+assert.equal(sent.at(-1),`^${p.id},500,1500;`);
+p.accept({nav_limits:[p.id,500,1500]});
+assert.equal(straight,1500);
+assert.match(node('#lim-status').textContent,/nhanh theo bán kính/);
+p.accept({motion_rev:121,ctrl_mode:0});
+node('#lim-burst').onclick();
+assert.equal(sent.at(-1),`^${p.id},1000,1500;`);
+p.accept({nav_limits:[p.id,1000,1500]});
+assert.equal(p.request,null);
+p.accept({motion_rev:122,ctrl_mode:0});
+node('#lim-burst').onclick();
+assert.equal(sent.at(-1),`^${p.id},1500,1500;`);
+p.accept({nav_limits:[p.id,1500,1500]});
+assert.equal(straight,2000);
+p.accept({motion_rev:129,ctrl_mode:0});
+node('#lim-burst').onclick();
+assert.equal(sent.at(-1),`^${p.id},65535,1500;`);
+p.accept({nav_limits:[p.id,65535,1500]});
+assert.equal(straight,65535);
+// Settings saved by older dashboards.
+const saved=v=>{globalThis.localStorage={getItem:()=>JSON.stringify(v)};nodes.clear();node('#lim-curve').value='150';node('#lim-straight').value='700';node('#lim-accel').value='600';return new NavLimitsPanel({after:{after(){}},connected:()=>true,send:()=>{}});};
+let q=saved({straight:850,curve:150,accel:1000});assert.equal(Number(node('#lim-curve').value),150);assert.equal(Number(node('#lim-straight').value),850);assert.equal(Number(node('#lim-accel').value),1000);
+q=saved({straight:850,curve:0,accel:600});assert.equal(Number(node('#lim-curve').value),0);q.accept({motion_rev:104,ctrl_mode:0});assert.equal(Number(node('#lim-curve').value),150);
+q=saved({straight:850,curve:0,accel:600});q.accept({motion_rev:105,ctrl_mode:0});assert.equal(Number(node('#lim-curve').value),0);
+q=saved({straight:850,curve:1,accel:600});assert.equal(Number(node('#lim-curve').value),150); // 1 is not a valid setting: ignored
+console.log('PASS: limits packet range incl. automatic, firmware gate, not while driving, retry and ACK, saved settings.');
