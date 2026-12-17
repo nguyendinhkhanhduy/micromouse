@@ -1,5 +1,9 @@
-# Micromouse
+# Authors
+- Phạm Thành Đạt
+- Nguyễn Đình Khánh Duy
+- Hoàng Minh Hoàng
 
+# Micromouse
 Xe hai bánh của nhóm mình dùng A* để tìm đường vòng khi gặp vật cản trên đường về đích.
 
 [![Xe hai bánh đi qua các khối trên sân thi đấu](media/run.webp)](media/run.mp4)
